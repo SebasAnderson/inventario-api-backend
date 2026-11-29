@@ -1,6 +1,7 @@
 from typing import List
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy.orm import Session
+from app.api.deps import require_staff
 from app.api.v1.catalog_helpers import (
     create_catalog_item,
     delete_catalog_item,
@@ -32,6 +33,7 @@ def list_publishers(
     "/",
     response_model=PublisherResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_staff)],
     summary="Crear editorial",
     description="Registra una nueva editorial en el sistema. El nombre debe ser único.",
 )
@@ -52,6 +54,7 @@ def get_publisher(publisher_id: int = Path(..., ge=1), db: Session = Depends(get
 @router.put(
     "/{publisher_id}",
     response_model=PublisherResponse,
+    dependencies=[Depends(require_staff)],
     summary="Actualizar editorial",
     description="Actualiza el nombre de una editorial existente.",
 )
@@ -66,6 +69,7 @@ def update_publisher(
 @router.delete(
     "/{publisher_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_staff)],
     summary="Eliminar editorial",
     description="Elimina una editorial del sistema. Falla si tiene productos asociados.",
 )

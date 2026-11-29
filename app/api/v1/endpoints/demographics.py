@@ -1,6 +1,7 @@
 from typing import List
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy.orm import Session
+from app.api.deps import require_staff
 from app.api.v1.catalog_helpers import (
     create_catalog_item,
     delete_catalog_item,
@@ -32,6 +33,7 @@ def list_demographics(
     "/",
     response_model=DemographicResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_staff)],
     summary="Crear demografía",
     description="Agrega una nueva demografía al sistema. El nombre debe ser único.",
 )
@@ -52,6 +54,7 @@ def get_demographic(demographic_id: int = Path(..., ge=1), db: Session = Depends
 @router.put(
     "/{demographic_id}",
     response_model=DemographicResponse,
+    dependencies=[Depends(require_staff)],
     summary="Actualizar demografía",
     description="Modifica una demografía existente.",
 )
@@ -66,6 +69,7 @@ def update_demographic(
 @router.delete(
     "/{demographic_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_staff)],
     summary="Eliminar demografía",
     description="Elimina una demografía del catálogo. Falla si tiene productos asociados.",
 )

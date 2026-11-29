@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, st
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.deps import require_staff
 from app.crud import (
     demographic as crud_demographic,
     franchise as crud_franchise,
@@ -202,6 +203,7 @@ def get_low_stock_products(
     "/",
     response_model=ProductResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_staff)],
     summary="Dar de alta producto",
     description="Crea un nuevo producto en el catálogo validando precio positivo, ISBN único, clasificaciones válidas y campos requeridos según tipo.",
 )
@@ -236,6 +238,7 @@ def get_product(product_id: int = Path(..., ge=1), db: Session = Depends(get_db)
 @router.put(
     "/{product_id}",
     response_model=ProductResponse,
+    dependencies=[Depends(require_staff)],
     summary="Actualizar producto",
     description="Modifica los atributos, precio o detalles de un producto existente manteniendo la integridad de datos.",
 )
@@ -284,6 +287,7 @@ def update_product(
 @router.delete(
     "/{product_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_staff)],
     summary="Eliminar producto",
     description="Elimina un producto del catálogo siempre que no tenga movimientos de stock registrados.",
 )

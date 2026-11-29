@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.deps import require_admin
 from app.crud import user as crud_user
 from app.db.session import get_db
 from app.models.user import User
@@ -50,6 +51,7 @@ def _create_user_record(db: Session, user_in: UserCreate) -> User:
 @router.get(
     "/",
     response_model=List[UserResponse],
+    dependencies=[Depends(require_admin)],
     summary="Listar usuarios",
     description="Obtiene el listado de usuarios registrados con paginación y filtros opcionales por estado activo y rol.",
 )
@@ -67,6 +69,7 @@ def list_users(
     "/",
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
     summary="Crear usuario",
     description="Registra un nuevo usuario con un rol específico y contraseña hasheada con Bcrypt.",
 )
@@ -94,6 +97,7 @@ def register_user(user_in: UserRegister, db: Session = Depends(get_db)):
 @router.get(
     "/{user_id}",
     response_model=UserResponse,
+    dependencies=[Depends(require_admin)],
     summary="Obtener usuario por ID",
     description="Retorna el perfil y rol de un usuario en base a su identificador.",
 )
@@ -107,6 +111,7 @@ def get_user(
 @router.put(
     "/{user_id}",
     response_model=UserResponse,
+    dependencies=[Depends(require_admin)],
     summary="Actualizar usuario",
     description="Modifica los datos de un usuario existente validando unicidad de email.",
 )
@@ -132,6 +137,7 @@ def update_user(
 @router.delete(
     "/{user_id}",
     response_model=UserResponse,
+    dependencies=[Depends(require_admin)],
     summary="Baja lógica de usuario (Soft Delete)",
     description="Desactiva a un usuario (activo=False) sin eliminar físicamente su historial de operaciones.",
 )

@@ -1,6 +1,7 @@
 from typing import List
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy.orm import Session
+from app.api.deps import require_staff
 from app.api.v1.catalog_helpers import (
     create_catalog_item,
     delete_catalog_item,
@@ -32,6 +33,7 @@ def list_franchises(
     "/",
     response_model=FranchiseResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_staff)],
     summary="Crear franquicia",
     description="Registra una nueva franquicia en el catálogo. El nombre debe ser único.",
 )
@@ -52,6 +54,7 @@ def get_franchise(franchise_id: int = Path(..., ge=1), db: Session = Depends(get
 @router.put(
     "/{franchise_id}",
     response_model=FranchiseResponse,
+    dependencies=[Depends(require_staff)],
     summary="Actualizar franquicia",
     description="Modifica los datos de una franquicia existente.",
 )
@@ -66,6 +69,7 @@ def update_franchise(
 @router.delete(
     "/{franchise_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_staff)],
     summary="Eliminar franquicia",
     description="Elimina una franquicia del catálogo. Falla si tiene productos asociados.",
 )
