@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Demo — Inventario Cómics &amp; Mangas</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-title-row">
+          <h1>Panel Demo — Inventario Cómics &amp; Mangas</h1>
+          <span class="demo-pill">Vista de demostración en desarrollo</span>
+        </div>
+        <p class="brand-subtitle">
+          Cliente CRUD simple sobre la API v1 ·
+          <a href="/api/v1/docs" target="_blank" rel="noopener noreferrer">Documentación Swagger</a>
+        </p>
+      </div>
+
+      <section id="auth-bar" class="auth-bar" aria-label="Autenticación">
+        <!-- Estado autenticado -->
+        <div id="auth-logged-in" class="auth-logged-in hidden">
+          <div class="user-info">
+            <span id="user-email" class="user-email"></span>
+            <span id="user-role" class="badge"></span>
+          </div>
+          <button id="btn-logout" type="button" class="btn btn-secondary btn-sm">Cerrar sesión</button>
+        </div>
+
+        <!-- Estado sin sesión -->
+        <div id="auth-logged-out" class="auth-logged-out">
+          <div class="auth-mode-switch" role="tablist" aria-label="Modo de acceso">
+            <button id="auth-tab-login" type="button" class="auth-switch-btn active" data-auth-mode="login">
+              Iniciar sesión
+            </button>
+            <button id="auth-tab-register" type="button" class="auth-switch-btn" data-auth-mode="register">
+              Registro Cliente
+            </button>
+          </div>
+
+          <form id="login-form" class="auth-form">
+            <input id="login-email" type="email" placeholder="Correo electrónico" required autocomplete="username" />
+            <input id="login-password" type="password" placeholder="Contraseña" required autocomplete="current-password" />
+            <button type="submit" class="btn btn-primary btn-sm">Ingresar</button>
+          </form>
+
+          <form id="register-form" class="auth-form hidden">
+            <input id="register-email" type="email" placeholder="Email de cliente" required autocomplete="email" />
+            <input id="register-password" type="password" minlength="6" maxlength="72" placeholder="Contraseña (mín. 6)" required autocomplete="new-password" />
+            <button type="submit" class="btn btn-accent btn-sm">Registrarme</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <nav class="tabs-nav" role="tablist" aria-label="Secciones del panel">
+      <button type="button" class="tab-btn active" data-tab="productos" role="tab" aria-selected="true">
+        Productos
+      </button>
+      <button type="button" class="tab-btn" data-tab="catalogos" role="tab" aria-selected="false">
+        Catálogos
+      </button>
+      <button type="button" class="tab-btn" data-tab="stock" role="tab" aria-selected="false">
+        Movimientos de Stock
+      </button>
+    </nav>
+
+    <!-- TAB 1: PRODUCTOS -->
+    <section id="tab-productos" class="tab-panel active" role="tabpanel">
+      <div class="grid-products">
+        <!-- Formulario Crear / Editar Producto -->
+        <article class="card">
+          <div class="card-header">
+            <h2 id="product-form-title">Nuevo Producto</h2>
+            <span id="product-edit-badge" class="badge badge-info hidden"></span>
+          </div>
+
+          <form id="product-form" class="form-stack">
+            <input type="hidden" id="product-id" />
+
+            <div class="form-row">
+              <div class="field">
+                <label for="prod-titulo">Título / Nombre *</label>
+                <input id="prod-titulo" type="text" maxlength="255" required placeholder="Ej: Chainsaw Man Vol. 1" />
+              </div>
+
+              <div class="field">
+                <label for="prod-tipo">Tipo de producto *</label>
+                <select id="prod-tipo" required>
+                  <option value="Manga">Manga</option>
+                  <option value="Cómic">Cómic</option>
+                  <option value="Figura">Figura</option>
+                  <option value="Merchandising">Merchandising</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row three-cols">
+              <div class="field">
+                <label for="prod-franquicia">Franquicia *</label>
+                <select id="prod-franquicia" required></select>
+              </div>
+
+              <div class="field">
+                <label for="prod-precio">Precio de venta *</label>
+                <input id="prod-precio" type="number" step="0.01" min="0.01" required placeholder="8500.00" />
+              </div>
+
+              <div class="field">
+                <label for="prod-stock">Stock actual *</label>
+                <input id="prod-stock" type="number" step="1" min="0" value="0" required />
+              </div>
+            </div>
+
+            <!-- Campos dinámicos: Manga / Cómic -->
+            <div id="fields-editorial" class="dynamic-group">
+              <div class="group-label">Datos editoriales (Manga / Cómic)</div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="prod-editorial">Editorial *</label>
+                  <select id="prod-editorial"></select>
+                </div>
+
+                <div class="field">
+                  <label for="prod-demografia">Demografía</label>
+                  <select id="prod-demografia"></select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="prod-tomo">Número de tomo *</label>
+                  <input id="prod-tomo" type="text" maxlength="50" placeholder="Ej: 1 o Tomo Único" />
+                </div>
+
+                <div class="field">
+                  <label for="prod-isbn">ISBN</label>
+                  <input id="prod-isbn" type="text" maxlength="20" placeholder="978-987-807-000-1" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Campos dinámicos: Figura / Merchandising -->
+            <div id="fields-collectible" class="dynamic-group hidden">
+              <div class="group-label">Datos de fabricante (Figura / Merchandising)</div>
+              <div class="field">
+                <label for="prod-marca">Marca fabricante *</label>
+                <input id="prod-marca" type="text" maxlength="100" placeholder="Ej: Bandai Spirits" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="prod-descripcion">Descripción</label>
+              <textarea id="prod-descripcion" rows="2" placeholder="Descripción opcional del artículo"></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="btn-product-submit" class="btn btn-primary">Crear producto</button>
+              <button type="button" id="btn-product-cancel" class="btn btn-secondary hidden">Cancelar edición</button>
+            </div>
+          </form>
+        </article>
+
+        <!-- Buscador y Tabla de Productos -->
+        <article class="card">
+          <div class="card-header">
+            <h2>Listado y Búsqueda</h2>
+            <span id="products-total" class="muted-text">Total: 0</span>
+          </div>
+
+          <form id="product-search-form" class="search-bar">
+            <input id="filter-search" type="text" placeholder="Buscar título, descripción o ISBN..." />
+            <select id="filter-tipo" aria-label="Filtrar por tipo">
+              <option value="">Todos los tipos</option>
+              <option value="Manga">Manga</option>
+              <option value="Cómic">Cómic</option>
+              <option value="Figura">Figura</option>
+              <option value="Merchandising">Merchandising</option>
+            </select>
+            <select id="filter-editorial" aria-label="Filtrar por editorial">
+              <option value="">Todas las editoriales</option>
+            </select>
+            <select id="filter-franquicia" aria-label="Filtrar por franquicia">
+              <option value="">Todas las franquicias</option>
+            </select>
+            <input id="filter-tomo" type="text" placeholder="N° tomo" />
+            <div class="search-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Buscar</button>
+              <button type="button" id="btn-clear-filters" class="btn btn-secondary btn-sm">Limpiar</button>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Título</th>
+                  <th>Tipo</th>
+                  <th>Franquicia</th>
+                  <th>Detalle</th>
+                  <th>Precio</th>
+                  <th>Stock</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="products-tbody">
+                <tr>
+                  <td colspan="8" class="empty-cell">Cargando productos...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <button type="button" id="btn-prev-page" class="btn btn-secondary btn-sm" disabled>Anterior</button>
+            <span id="pagination-info" class="muted-text">Página 1 de 1</span>
+            <button type="button" id="btn-next-page" class="btn btn-secondary btn-sm" disabled>Siguiente</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 2: CATÁLOGOS -->
+    <section id="tab-catalogos" class="tab-panel hidden" role="tabpanel">
+      <div class="catalogs-grid">
+        <!-- Editoriales -->
+        <article class="card">
+          <div class="card-header">
+            <h2>Editoriales</h2>
+            <span id="count-publishers" class="badge badge-neutral">0</span>
+          </div>
+          <form class="inline-add-form" data-catalog="publishers">
+            <input type="text" maxlength="100" required placeholder="Nueva editorial..." />
+            <button type="submit" class="btn btn-primary btn-sm">Agregar</button>
+          </form>
+          <ul id="list-publishers" class="catalog-list"></ul>
+        </article>
+
+        <!-- Franquicias -->
+        <article class="card">
+          <div class="card-header">
+            <h2>Franquicias</h2>
+            <span id="count-franchises" class="badge badge-neutral">0</span>
+          </div>
+          <form class="inline-add-form" data-catalog="franchises">
+            <input type="text" maxlength="100" required placeholder="Nueva franquicia..." />
+            <button type="submit" class="btn btn-primary btn-sm">Agregar</button>
+          </form>
+          <ul id="list-franchises" class="catalog-list"></ul>
+        </article>
+
+        <!-- Demografías -->
+        <article class="card">
+          <div class="card-header">
+            <h2>Demografías</h2>
+            <span id="count-demographics" class="badge badge-neutral">0</span>
+          </div>
+          <form class="inline-add-form" data-catalog="demographics">
+            <input type="text" maxlength="100" required placeholder="Nueva demografía..." />
+            <button type="submit" class="btn btn-primary btn-sm">Agregar</button>
+          </form>
+          <ul id="list-demographics" class="catalog-list"></ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 3: MOVIMIENTOS DE STOCK -->
+    <section id="tab-stock" class="tab-panel hidden" role="tabpanel">
+      <div class="grid-stock">
+        <article class="card">
+          <div class="card-header">
+            <h2>Registrar Movimiento</h2>
+          </div>
+          <form id="stock-form" class="form-stack">
+            <div class="field">
+              <label for="stock-producto">Producto *</label>
+              <select id="stock-producto" required></select>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="stock-tipo">Tipo de movimiento *</label>
+                <select id="stock-tipo" required>
+                  <option value="Ingreso">Ingreso</option>
+                  <option value="Venta">Venta</option>
+                  <option value="Ajuste">Ajuste</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="stock-cantidad">Cantidad *</label>
+                <input id="stock-cantidad" type="number" step="1" min="1" value="1" required />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Registrar movimiento</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2>Historial de Movimientos</h2>
+            <button type="button" id="btn-refresh-stock" class="btn btn-secondary btn-sm">Actualizar</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Producto</th>
+                  <th>Tipo</th>
+                  <th>Cantidad</th>
+                  <th>Usuario ID</th>
+                  <th>Fecha</th>
+                </tr>
+              </thead>
+              <tbody id="stock-tbody">
+                <tr>
+                  <td colspan="6" class="empty-cell">Cargando movimientos...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

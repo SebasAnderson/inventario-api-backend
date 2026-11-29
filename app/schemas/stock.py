@@ -6,12 +6,27 @@ from app.schemas.product import ProductResponse
 
 class StockMovementBase(BaseModel):
     id_producto: int = Field(..., examples=[1])
-    tipo_movimiento: StockMovementType = Field(..., examples=[StockMovementType.INGRESO])
-    cantidad: int = Field(..., gt=0, examples=[10])
+    tipo_movimiento: StockMovementType = Field(
+        ...,
+        description=(
+            "Tipo de movimiento: 'Ingreso' suma al stock, 'Venta' descuenta del stock "
+            "y 'Ajuste' fija el stock_actual al valor positivo indicado."
+        ),
+        examples=[StockMovementType.INGRESO],
+    )
+    cantidad: int = Field(
+        ...,
+        gt=0,
+        description=(
+            "Cantidad positiva de unidades. Para 'Ajuste', fija el stock_actual "
+            "directamente al valor positivo indicado."
+        ),
+        examples=[10],
+    )
 
 
 class StockMovementCreate(StockMovementBase):
-    pass
+    id_producto: int = Field(..., ge=1, examples=[1])
 
 
 class StockMovementResponse(StockMovementBase):

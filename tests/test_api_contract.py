@@ -20,6 +20,21 @@ def test_openapi_schema_generated():
     assert "/api/v1/products/" in data["paths"]
     assert "/api/v1/products/low-stock" in data["paths"]
     assert "/api/v1/auth/login" in data["paths"]
+    assert "/api/v1/auth/me" in data["paths"]
+    assert "get" in data["paths"]["/api/v1/auth/me"]
+    assert "/api/v1/stock/movements" in data["paths"]
+
+
+def test_root_and_demo_panel_routes():
+    root_response = client.get("/")
+    assert root_response.status_code == 200
+    root_data = root_response.json()
+    assert root_data["panel_url"] == "/panel"
+
+    panel_response = client.get("/panel")
+    assert panel_response.status_code == 200
+    assert "text/html" in panel_response.headers["content-type"]
+    assert "Panel Demo" in panel_response.text
 
 
 def test_products_endpoint_in_openapi():

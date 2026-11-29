@@ -28,9 +28,9 @@ Sistema backend profesional para la administración de inventario, catálogo, mo
 | **Sprint 7** | Semana 7 | Módulo CRUD de Catálogo de Productos (Manga / Cómics / Figuras) | ✅ Completado |
 | **Sprint 8** | Semana 8 | Buscador y Filtros Avanzados con Paginación | ✅ Completado |
 | **Sprint 9** | Semana 9 | Módulo de Usuarios, Roles y Cifrado de Contraseñas (Bcrypt) | ✅ Completado |
-| **Sprint 10** | Semana 10 | Autenticación JWT y Protección de Rutas | ⏳ Siguiente |
-| **Sprint 11** | Semana 11 | Módulo de Movimientos de Inventario (Ingresos y Ventas) | ⏳ Pendiente |
-| **Sprint 12** | Semana 12 | Alertas de Stock Mínimo | ⏳ Pendiente |
+| **Sprint 10** | Semana 10 | Autenticación JWT y Protección de Rutas | ✅ Completado |
+| **Sprint 11** | Semana 11 | Módulo de Movimientos de Inventario (Ingresos y Ventas) | ✅ Completado |
+| **Sprint 12** | Semana 12 | Alertas de Stock Mínimo | ⏳ Siguiente |
 | **Sprint 13** | Semana 13 | Reportes y Métricas de Inventario | ⏳ Pendiente |
 | **Sprint 14** | Semana 14 | Pruebas Unitarias e Integración con Pytest | ⏳ Pendiente |
 | **Sprint 15** | Semana 15 | Despliegue en la Nube (Cloud Deployment) | ⏳ Pendiente |
@@ -96,6 +96,12 @@ uvicorn app.main:app --reload --port 8000
 ```
 
 * **API Base:** [http://localhost:8000](http://localhost:8000)
+* **Panel CRUD Demo (en desarrollo):** [http://localhost:8000/panel](http://localhost:8000/panel)
 * **Documentación Interactiva (Swagger UI):** [http://localhost:8000/api/v1/docs](http://localhost:8000/api/v1/docs)
 * **Documentación Alternativa (ReDoc):** [http://localhost:8000/api/v1/redoc](http://localhost:8000/api/v1/redoc)
 * **Health Check:** [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health)
+
+### 6. Cargar datos iniciales de demostración (opcional)
+```powershell
+.\venv\Scripts\python.exe scripts/seed_demo.py
+```
