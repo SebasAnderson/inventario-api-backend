@@ -3,7 +3,7 @@ from app.schemas.publisher import PublisherCreate, PublisherUpdate, PublisherRes
 from app.schemas.franchise import FranchiseCreate, FranchiseUpdate, FranchiseResponse
 from app.schemas.demographic import DemographicCreate, DemographicUpdate, DemographicResponse
 from app.schemas.product import ProductCreate, ProductUpdate, ProductResponse, ProductSearchResponse
-from app.schemas.user import UserCreate, UserUpdate, UserResponse
+from app.schemas.user import UserCreate, UserRegister, UserUpdate, UserResponse
 from app.schemas.auth import LoginRequest, TokenResponse
 from app.schemas.stock import StockMovementCreate, StockMovementResponse, LowStockAlert
 
@@ -27,6 +27,7 @@ __all__ = [
     "ProductResponse",
     "ProductSearchResponse",
     "UserCreate",
+    "UserRegister",
     "UserUpdate",
     "UserResponse",
     "LoginRequest",
