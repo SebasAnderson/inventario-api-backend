@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_staff
+from app.core.config import settings
 from app.crud import (
     demographic as crud_demographic,
     franchise as crud_franchise,
@@ -26,22 +27,6 @@ from app.schemas.product import (
 from app.schemas.stock import LowStockAlert
 
 router = APIRouter()
-
-# Mock mantenido únicamente para /low-stock hasta el Sprint 12 (Alertas de Stock Mínimo)
-MOCK_LOW_STOCK_SAMPLE = ProductResponse(
-    id=2,
-    titulo_nombre="Batman: Año Uno",
-    descripcion="Clásico del cómic norteamericano por Frank Miller.",
-    precio_venta=Decimal("14500.00"),
-    stock_actual=2,
-    tipo_producto=ProductType.COMIC,
-    id_franquicia=3,
-    numero_tomo="Tomo Único",
-    id_editorial=3,
-    id_demografia=2,
-    isbn="978-987-724-401-2",
-    marca_fabricante=None,
-)
 
 
 def _strip_optional_query(value: Optional[str]) -> Optional[str]:
@@ -179,24 +164,57 @@ def search_products(
 @router.get(
     "/low-stock",
     response_model=List[LowStockAlert],
+    dependencies=[Depends(require_staff)],
     summary="Alertas de stock mínimo",
-    description="Identifica y lista aquellos productos cuyo stock actual sea igual o inferior a un umbral predeterminado (por defecto 3 unidades).",
+    description=(
+        "Identifica y lista productos cuyo stock actual sea igual o inferior al umbral configurado "
+        "(por defecto LOW_STOCK_THRESHOLD). Requiere rol Admin o Empleado."
+    ),
 )
 def get_low_stock_products(
-    threshold: int = Query(3, ge=1, description="Umbral de stock mínimo de alerta")
+    threshold: Optional[int] = Query(
+        None,
+        ge=0,
+        description="Umbral máximo de stock para considerar alerta (por defecto settings.LOW_STOCK_THRESHOLD)",
+    ),
+    tipo_producto: Optional[ProductType] = Query(None, description="Filtrar por tipo de producto"),
+    id_editorial: Optional[int] = Query(None, ge=1, description="Filtrar por ID de editorial"),
+    id_franquicia: Optional[int] = Query(None, ge=1, description="Filtrar por ID de franquicia"),
+    skip: int = Query(0, ge=0, description="Número de registros a omitir para paginación"),
+    limit: int = Query(50, ge=1, le=100, description="Límite máximo de alertas por página"),
+    db: Session = Depends(get_db),
 ):
-    # Contrato mock hasta Sprint 12
-    return [
-        LowStockAlert(
-            producto=MOCK_LOW_STOCK_SAMPLE,
-            stock_actual=MOCK_LOW_STOCK_SAMPLE.stock_actual,
-            stock_minimo_umbral=threshold,
-            mensaje=(
-                f"Alerta: El stock actual ({MOCK_LOW_STOCK_SAMPLE.stock_actual}) "
-                f"es inferior o igual al umbral ({threshold})."
-            ),
+    effective_threshold = settings.LOW_STOCK_THRESHOLD if threshold is None else threshold
+    products = crud_product.get_low_stock(
+        db,
+        threshold=effective_threshold,
+        tipo_producto=tipo_producto,
+        id_editorial=id_editorial,
+        id_franquicia=id_franquicia,
+        skip=skip,
+        limit=limit,
+    )
+    alerts: List[LowStockAlert] = []
+    for item in products:
+        if item.stock_actual == 0:
+            nivel_alerta = "CRITICO"
+            mensaje = "Crítico: Producto sin stock (agotado)."
+        else:
+            nivel_alerta = "BAJO"
+            mensaje = (
+                f"Alerta: Stock bajo ({item.stock_actual} unidades), "
+                f"igual o inferior al umbral ({effective_threshold})."
+            )
+        alerts.append(
+            LowStockAlert(
+                producto=ProductResponse.model_validate(item),
+                stock_actual=item.stock_actual,
+                stock_minimo_umbral=effective_threshold,
+                nivel_alerta=nivel_alerta,
+                mensaje=mensaje,
+            )
         )
-    ]
+    return alerts
 
 
 @router.post(

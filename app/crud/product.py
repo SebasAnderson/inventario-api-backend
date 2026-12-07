@@ -4,7 +4,7 @@ from sqlalchemy.orm import Query as SAQuery, Session
 
 from app.crud.base import CRUDBase
 from app.models.product import Product
-from app.schemas.common import ProductSortBy, SortOrder
+from app.schemas.common import ProductSortBy, ProductType, SortOrder
 from app.schemas.product import ProductCreate, ProductFilters, ProductUpdate
 
 SORT_COLUMN_MAP = {
@@ -101,6 +101,34 @@ class ProductCRUD(CRUDBase[Product, ProductCreate, ProductUpdate]):
 
         items = query.offset(skip).limit(limit).all()
         return items, total
+
+    def get_low_stock(
+        self,
+        db: Session,
+        threshold: int,
+        tipo_producto: Optional[ProductType] = None,
+        id_editorial: Optional[int] = None,
+        id_franquicia: Optional[int] = None,
+        skip: int = 0,
+        limit: int = 50,
+    ) -> List[Product]:
+        """Obtiene productos cuyo stock_actual es menor o igual al umbral, ordenados por criticidad."""
+        query = db.query(Product).filter(Product.stock_actual <= threshold)
+
+        if tipo_producto is not None:
+            tipo_val = tipo_producto.value if isinstance(tipo_producto, ProductType) else tipo_producto
+            query = query.filter(Product.tipo_producto == tipo_val)
+        if id_editorial is not None:
+            query = query.filter(Product.id_editorial == id_editorial)
+        if id_franquicia is not None:
+            query = query.filter(Product.id_franquicia == id_franquicia)
+
+        return (
+            query.order_by(Product.stock_actual.asc(), Product.id.asc())
+            .offset(skip)
+            .limit(limit)
+            .all()
+        )
 
 
 product = ProductCRUD(Product)

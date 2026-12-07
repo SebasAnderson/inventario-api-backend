@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal
 from pydantic import BaseModel, Field, ConfigDict
 from app.schemas.common import StockMovementType
 from app.schemas.product import ProductResponse
@@ -41,5 +42,6 @@ class LowStockAlert(BaseModel):
     producto: ProductResponse
     stock_actual: int = Field(..., examples=[2])
     stock_minimo_umbral: int = Field(..., examples=[3])
-    mensaje: str = Field(..., examples=["Stock por debajo o igual al umbral mínimo recomendado (3 unidades)."])
+    nivel_alerta: Literal["CRITICO", "BAJO"] = Field(..., examples=["BAJO"])
+    mensaje: str = Field(..., examples=["Alerta: Stock bajo (2 unidades), igual o inferior al umbral (3)."])
 
