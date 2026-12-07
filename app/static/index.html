@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panel Demo — Inventario Cómics &amp; Mangas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -67,6 +70,10 @@
       </button>
       <button type="button" class="tab-btn" data-tab="stock" role="tab" aria-selected="false">
         Movimientos de Stock
+      </button>
+      <button type="button" class="tab-btn" data-tab="reportes" role="tab" aria-selected="false">
+        Alertas &amp; Reportes
+        <span id="alerts-tab-badge" class="badge badge-critico hidden">0</span>
       </button>
     </nav>
 
@@ -330,6 +337,148 @@
             </table>
           </div>
         </article>
+      </div>
+    </section>
+
+    <!-- TAB 4: ALERTAS Y REPORTES -->
+    <section id="tab-reportes" class="tab-panel hidden" role="tabpanel">
+      <article id="reports-auth-notice" class="card reports-notice">
+        <div class="card-header">
+          <h2>Acceso Restringido — Alertas &amp; Reportes</h2>
+          <span class="badge badge-empleado">Staff Requerido</span>
+        </div>
+        <p class="reports-notice-text">
+          Las alertas de stock mínimo, métricas de inventario y exportación CSV requieren iniciar sesión con una cuenta de
+          <strong>Admin</strong> o <strong>Empleado</strong>.
+        </p>
+      </article>
+
+      <div id="reports-staff-content" class="reports-stack hidden">
+        <!-- Barra de herramientas de reportes -->
+        <article class="card reports-toolbar-card">
+          <div class="reports-toolbar">
+            <div class="reports-toolbar-title">
+              <h2>Centro de Alertas &amp; Métricas</h2>
+              <span class="muted-text">Inventario valorizado, alertas de reposición y rendimiento de ventas</span>
+            </div>
+            <div class="reports-toolbar-controls">
+              <div class="threshold-field">
+                <label for="reports-threshold">Umbral stock bajo</label>
+                <input id="reports-threshold" type="number" step="1" min="0" value="3" />
+              </div>
+              <button type="button" id="btn-refresh-reports" class="btn btn-secondary btn-sm">Actualizar</button>
+              <button type="button" id="btn-export-csv" class="btn btn-primary btn-sm">Exportar CSV</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Tarjetas KPI -->
+        <div class="kpi-grid">
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Productos</span>
+            <strong id="kpi-total-productos" class="kpi-value mono">0</strong>
+            <span class="kpi-sub">Artículos activos en catálogo</span>
+          </article>
+
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Unidades</span>
+            <strong id="kpi-total-unidades" class="kpi-value mono">0</strong>
+            <span class="kpi-sub">Existencias físicas totales</span>
+          </article>
+
+          <article class="card kpi-card kpi-card-gold">
+            <span class="kpi-label">Valor del Inventario</span>
+            <strong id="kpi-valor-inventario" class="kpi-value mono">$ 0,00</strong>
+            <span class="kpi-sub">Valuación a precio de venta</span>
+          </article>
+
+          <article class="card kpi-card kpi-card-crimson">
+            <span class="kpi-label">Alertas / Agotados</span>
+            <strong id="kpi-alertas-resumen" class="kpi-value mono">0 / 0</strong>
+            <span id="kpi-alertas-sub" class="kpi-sub">Stock bajo (≤ 3) · Sin stock</span>
+          </article>
+        </div>
+
+        <!-- Tabla de Alertas de Stock Mínimo (Sprint 12) -->
+        <article class="card">
+          <div class="card-header">
+            <h2>Alertas de Stock Mínimo</h2>
+            <span id="low-stock-count" class="badge badge-neutral">0 alertas</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Producto</th>
+                  <th>Tipo</th>
+                  <th>Stock Actual</th>
+                  <th>Nivel</th>
+                  <th>Mensaje</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="low-stock-tbody">
+                <tr>
+                  <td colspan="7" class="empty-cell">Sin alertas de stock mínimo.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- Desglose por Tipo y Productos Más Vendidos (Sprint 13) -->
+        <div class="reports-split-grid">
+          <article class="card">
+            <div class="card-header">
+              <h2>Desglose por Tipo</h2>
+              <span class="muted-text">Stock y valuación</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tipo</th>
+                    <th>Productos</th>
+                    <th>Unidades</th>
+                    <th>Valor Monetario</th>
+                  </tr>
+                </thead>
+                <tbody id="breakdown-tbody">
+                  <tr>
+                    <td colspan="4" class="empty-cell">Sin datos de inventario.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Productos Más Vendidos</h2>
+              <span class="muted-text">Top 10 por ventas</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Tipo</th>
+                    <th>Vendidos</th>
+                    <th>Operaciones</th>
+                    <th>Ingresos Estimados</th>
+                    <th>Stock Actual</th>
+                  </tr>
+                </thead>
+                <tbody id="top-selling-tbody">
+                  <tr>
+                    <td colspan="6" class="empty-cell">No hay ventas registradas todavía.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
   </main>

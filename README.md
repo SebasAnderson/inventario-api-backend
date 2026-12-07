@@ -30,9 +30,9 @@ Sistema backend profesional para la administración de inventario, catálogo, mo
 | **Sprint 9** | Semana 9 | Módulo de Usuarios, Roles y Cifrado de Contraseñas (Bcrypt) | ✅ Completado |
 | **Sprint 10** | Semana 10 | Autenticación JWT y Protección de Rutas | ✅ Completado |
 | **Sprint 11** | Semana 11 | Módulo de Movimientos de Inventario (Ingresos y Ventas) | ✅ Completado |
-| **Sprint 12** | Semana 12 | Alertas de Stock Mínimo | ⏳ Siguiente |
-| **Sprint 13** | Semana 13 | Reportes y Métricas de Inventario | ⏳ Pendiente |
-| **Sprint 14** | Semana 14 | Pruebas Unitarias e Integración con Pytest | ⏳ Pendiente |
+| **Sprint 12** | Semana 12 | Alertas de Stock Mínimo | ✅ Completado |
+| **Sprint 13** | Semana 13 | Reportes y Métricas de Inventario | ✅ Completado |
+| **Sprint 14** | Semana 14 | Pruebas Unitarias e Integración con Pytest | ⏳ Siguiente |
 | **Sprint 15** | Semana 15 | Despliegue en la Nube (Cloud Deployment) | ⏳ Pendiente |
 | **Sprint 16** | Semana 16 | Cierre, Documentación Final y Presentación | ⏳ Pendiente |
 

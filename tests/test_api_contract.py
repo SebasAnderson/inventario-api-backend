@@ -46,11 +46,18 @@ def test_products_endpoint_in_openapi():
     assert set(paths["/api/v1/products/{product_id}"].keys()) >= {"get", "put", "delete"}
 
 
-def test_low_stock_contract_mock():
-    response = client.get("/api/v1/products/low-stock?threshold=3")
+def test_low_stock_and_reports_endpoints_in_openapi():
+    response = client.get("/api/v1/openapi.json")
     assert response.status_code == 200
-    alerts = response.json()
-    assert isinstance(alerts, list)
-    assert len(alerts) > 0
-    assert "producto" in alerts[0]
-    assert "stock_minimo_umbral" in alerts[0]
+    paths = response.json()["paths"]
+
+    expected_get_paths = [
+        "/api/v1/products/low-stock",
+        "/api/v1/reports/inventory-summary",
+        "/api/v1/reports/top-selling",
+        "/api/v1/reports/inventory-export",
+    ]
+    for path in expected_get_paths:
+        assert path in paths
+        assert "get" in paths[path]
+        assert "security" in paths[path]["get"]

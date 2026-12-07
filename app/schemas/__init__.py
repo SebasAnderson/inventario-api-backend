@@ -6,6 +6,13 @@ from app.schemas.product import ProductCreate, ProductUpdate, ProductResponse, P
 from app.schemas.user import UserCreate, UserRegister, UserUpdate, UserResponse
 from app.schemas.auth import LoginRequest, TokenResponse
 from app.schemas.stock import StockMovementCreate, StockMovementResponse, LowStockAlert
+from app.schemas.report import (
+    TypeInventoryBreakdown,
+    InventorySummaryResponse,
+    TopSellingProduct,
+    InventoryExportRow,
+    InventoryJsonExportResponse,
+)
 
 __all__ = [
     "ProductType",
@@ -35,4 +42,9 @@ __all__ = [
     "StockMovementCreate",
     "StockMovementResponse",
     "LowStockAlert",
+    "TypeInventoryBreakdown",
+    "InventorySummaryResponse",
+    "TopSellingProduct",
+    "InventoryExportRow",
+    "InventoryJsonExportResponse",
 ]

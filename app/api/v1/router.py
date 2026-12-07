@@ -7,7 +7,8 @@ from app.api.v1.endpoints import (
     franchises,
     demographics,
     products,
-    stock
+    stock,
+    reports,
 )
 
 api_router = APIRouter()
@@ -21,3 +22,4 @@ api_router.include_router(franchises.router, prefix="/franchises", tags=["Franqu
 api_router.include_router(demographics.router, prefix="/demographics", tags=["Demografías"])
 api_router.include_router(products.router, prefix="/products", tags=["Productos & Catálogo"])
 api_router.include_router(stock.router, prefix="/stock", tags=["Movimientos de Inventario"])
+api_router.include_router(reports.router, prefix="/reports", tags=["Reportes & Métricas"])

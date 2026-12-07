@@ -44,10 +44,16 @@
       localStorage.removeItem(STORAGE_USER_KEY);
     }
     renderAuthBar();
+    renderReportsAuthState();
   }
 
   function clearSession() {
     saveSession(null, null);
+  }
+
+  function isStaffUser() {
+    const role = String(state.user?.rol || "").toLowerCase();
+    return Boolean(state.token && (role === "admin" || role === "empleado"));
   }
 
   // Utilidad segura para construir nodos sin innerHTML (protección XSS)
@@ -197,6 +203,9 @@
         saveSession(res.access_token, res.user);
         loginForm.reset();
         showToast(`Sesión iniciada como ${res.user.email} (${res.user.rol}).`, "success");
+        if (isStaffUser()) {
+          await loadReportsData({ silent: true });
+        }
       } catch (err) {
         showToast(err.message, "error");
       }
@@ -228,6 +237,7 @@
 
   async function validateSessionOnLoad() {
     renderAuthBar();
+    renderReportsAuthState();
     if (!state.token) return;
     try {
       const me = await apiFetch("/auth/me");
@@ -239,25 +249,33 @@
   }
 
   // ---------- Navegación por Tabs ----------
-  function setupTabs() {
+  function switchTab(target) {
     const buttons = document.querySelectorAll(".tab-btn");
     const panels = document.querySelectorAll(".tab-panel");
+
+    buttons.forEach((b) => {
+      const active = b.dataset.tab === target;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    panels.forEach((p) => {
+      p.classList.toggle("hidden", p.id !== `tab-${target}`);
+      p.classList.toggle("active", p.id === `tab-${target}`);
+    });
+  }
+
+  function setupTabs() {
+    const buttons = document.querySelectorAll(".tab-btn");
 
     buttons.forEach((btn) => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.tab;
-        buttons.forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle("active", active);
-          b.setAttribute("aria-selected", active ? "true" : "false");
-        });
-        panels.forEach((p) => {
-          p.classList.toggle("hidden", p.id !== `tab-${target}`);
-          p.classList.toggle("active", p.id === `tab-${target}`);
-        });
+        switchTab(target);
 
         if (target === "stock") {
           loadStockData();
+        } else if (target === "reportes" && isStaffUser()) {
+          loadReportsData();
         }
       });
     });
@@ -509,6 +527,29 @@
     }).format(num);
   }
 
+  function createStockCell(stockActual) {
+    const num = Number(stockActual ?? 0);
+    if (num === 0) {
+      return createEl("td", { className: "mono" }, [
+        createEl("span", {
+          className: "stock-pill stock-critical",
+          text: num,
+          attrs: { title: "Sin stock (crítico)" },
+        }),
+      ]);
+    }
+    if (num <= 3) {
+      return createEl("td", { className: "mono" }, [
+        createEl("span", {
+          className: "stock-pill stock-warning",
+          text: num,
+          attrs: { title: "Stock bajo" },
+        }),
+      ]);
+    }
+    return createEl("td", { className: "mono", text: num });
+  }
+
   function renderProductsTable(data) {
     const tbody = document.getElementById("products-tbody");
     const totalEl = document.getElementById("products-total");
@@ -564,7 +605,7 @@
         createEl("td", { text: findCatalogName("franchises", p.id_franquicia) }),
         detailCell,
         createEl("td", { className: "mono", text: formatMoney(p.precio_venta) }),
-        createEl("td", { className: "mono", text: p.stock_actual }),
+        createStockCell(p.stock_actual),
         createEl("td", {}, [
           createEl("div", { className: "row-actions" }, [
             createEl("button", {
@@ -621,6 +662,9 @@
       }
       showToast(`Producto "${product.titulo_nombre}" eliminado.`, "success");
       await loadProducts();
+      if (isStaffUser()) {
+        await loadReportsData({ silent: true });
+      }
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -650,6 +694,9 @@
         );
         resetProductForm();
         await loadProducts();
+        if (isStaffUser()) {
+          await loadReportsData({ silent: true });
+        }
       } catch (err) {
         showToast(err.message, "error");
       }
@@ -803,11 +850,278 @@
           "success"
         );
         document.getElementById("stock-cantidad").value = "1";
-        await Promise.all([loadStockData(), loadProducts()]);
+        const tasks = [loadStockData(), loadProducts()];
+        if (isStaffUser()) {
+          tasks.push(loadReportsData({ silent: true }));
+        }
+        await Promise.all(tasks);
       } catch (err) {
         showToast(err.message, "error");
       }
     });
+  }
+
+  // ---------- Alertas & Reportes (Sprint 12 & 13) ----------
+  function getReportsThreshold() {
+    const input = document.getElementById("reports-threshold");
+    const parsed = Number.parseInt(input?.value ?? "3", 10);
+    if (Number.isNaN(parsed) || parsed < 0) return 3;
+    return parsed;
+  }
+
+  function renderReportsAuthState() {
+    const noticeEl = document.getElementById("reports-auth-notice");
+    const contentEl = document.getElementById("reports-staff-content");
+    const tabBadge = document.getElementById("alerts-tab-badge");
+    const staff = isStaffUser();
+
+    if (noticeEl) noticeEl.classList.toggle("hidden", staff);
+    if (contentEl) contentEl.classList.toggle("hidden", !staff);
+    if (tabBadge && !staff) {
+      tabBadge.classList.add("hidden");
+      tabBadge.textContent = "0";
+    }
+  }
+
+  function updateAlertsTabBadge(alerts) {
+    const badge = document.getElementById("alerts-tab-badge");
+    if (!badge) return;
+    if (!isStaffUser()) {
+      badge.classList.add("hidden");
+      return;
+    }
+
+    const list = Array.isArray(alerts) ? alerts : [];
+    const count = list.length;
+    const hasCritical = list.some((a) => a.nivel_alerta === "CRITICO");
+
+    badge.textContent = String(count);
+    badge.className =
+      count === 0 ? "badge badge-neutral" : hasCritical ? "badge badge-critico" : "badge badge-bajo";
+  }
+
+  function renderInventorySummary(summary, threshold) {
+    document.getElementById("kpi-total-productos").textContent = String(summary?.total_productos ?? 0);
+    document.getElementById("kpi-total-unidades").textContent = String(summary?.total_unidades ?? 0);
+    document.getElementById("kpi-valor-inventario").textContent = formatMoney(
+      summary?.valor_total_inventario ?? 0
+    );
+    document.getElementById("kpi-alertas-resumen").textContent = `${summary?.productos_stock_bajo ?? 0} / ${
+      summary?.productos_sin_stock ?? 0
+    }`;
+    document.getElementById("kpi-alertas-sub").textContent = `Stock bajo (≤ ${
+      summary?.umbral_stock_bajo ?? threshold
+    }) · Sin stock`;
+
+    renderBreakdownTable(summary?.desglose_por_tipo || []);
+  }
+
+  function renderBreakdownTable(rows) {
+    const tbody = document.getElementById("breakdown-tbody");
+    tbody.replaceChildren();
+
+    if (!rows || rows.length === 0) {
+      tbody.appendChild(
+        createEl("tr", {}, [
+          createEl("td", {
+            className: "empty-cell",
+            text: "No hay productos en el inventario.",
+            attrs: { colspan: "4" },
+          }),
+        ])
+      );
+      return;
+    }
+
+    rows.forEach((item) => {
+      tbody.appendChild(
+        createEl("tr", {}, [
+          createEl("td", {}, [createEl("span", { className: "badge badge-neutral", text: item.tipo_producto })]),
+          createEl("td", { className: "mono", text: item.cantidad_productos }),
+          createEl("td", { className: "mono", text: item.total_unidades }),
+          createEl("td", { className: "mono", text: formatMoney(item.valor_monetario) }),
+        ])
+      );
+    });
+  }
+
+  function renderTopSellingTable(rows) {
+    const tbody = document.getElementById("top-selling-tbody");
+    tbody.replaceChildren();
+
+    if (!rows || rows.length === 0) {
+      tbody.appendChild(
+        createEl("tr", {}, [
+          createEl("td", {
+            className: "empty-cell",
+            text: "No hay ventas registradas todavía.",
+            attrs: { colspan: "6" },
+          }),
+        ])
+      );
+      return;
+    }
+
+    rows.forEach((item) => {
+      tbody.appendChild(
+        createEl("tr", {}, [
+          createEl("td", { text: item.titulo_nombre }),
+          createEl("td", {}, [createEl("span", { className: "badge badge-neutral", text: item.tipo_producto })]),
+          createEl("td", { className: "mono", text: item.total_vendido }),
+          createEl("td", { className: "mono", text: item.cantidad_operaciones }),
+          createEl("td", { className: "mono", text: formatMoney(item.ingresos_estimados) }),
+          createStockCell(item.stock_actual),
+        ])
+      );
+    });
+  }
+
+  async function restockFromAlert(productId) {
+    switchTab("stock");
+    await loadStockData();
+    const productSelect = document.getElementById("stock-producto");
+    const tipoSelect = document.getElementById("stock-tipo");
+    const qtyInput = document.getElementById("stock-cantidad");
+
+    if (productSelect && [...productSelect.options].some((opt) => opt.value === String(productId))) {
+      productSelect.value = String(productId);
+    }
+    if (tipoSelect) {
+      tipoSelect.value = "Ingreso";
+    }
+    if (qtyInput) {
+      qtyInput.focus();
+    }
+    document.getElementById("stock-form")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function renderLowStockTable(alerts) {
+    const tbody = document.getElementById("low-stock-tbody");
+    const countBadge = document.getElementById("low-stock-count");
+    const list = Array.isArray(alerts) ? alerts : [];
+    const hasCritical = list.some((a) => a.nivel_alerta === "CRITICO");
+
+    countBadge.textContent = `${list.length} alerta${list.length === 1 ? "" : "s"}`;
+    countBadge.className =
+      list.length === 0 ? "badge badge-neutral" : hasCritical ? "badge badge-critico" : "badge badge-bajo";
+
+    tbody.replaceChildren();
+    if (list.length === 0) {
+      tbody.appendChild(
+        createEl("tr", {}, [
+          createEl("td", {
+            className: "empty-cell",
+            text: "No hay productos por debajo del umbral configurado.",
+            attrs: { colspan: "7" },
+          }),
+        ])
+      );
+      return;
+    }
+
+    list.forEach((alert) => {
+      const prod = alert.producto || {};
+      const isCritico = alert.nivel_alerta === "CRITICO";
+      const levelClass = isCritico ? "badge badge-critico" : "badge badge-bajo";
+
+      tbody.appendChild(
+        createEl("tr", {}, [
+          createEl("td", { className: "mono", text: `#${prod.id ?? "?"}` }),
+          createEl("td", { text: prod.titulo_nombre || "Producto" }),
+          createEl("td", {}, [
+            createEl("span", { className: "badge badge-neutral", text: prod.tipo_producto || "—" }),
+          ]),
+          createStockCell(alert.stock_actual),
+          createEl("td", {}, [createEl("span", { className: levelClass, text: alert.nivel_alerta })]),
+          createEl("td", { text: alert.mensaje }),
+          createEl("td", {}, [
+            createEl("button", {
+              className: "btn btn-primary btn-xs",
+              text: "Reponer",
+              attrs: { type: "button" },
+              onClick: () => restockFromAlert(prod.id),
+            }),
+          ]),
+        ])
+      );
+    });
+  }
+
+  async function loadReportsData({ silent = false } = {}) {
+    if (!isStaffUser()) {
+      renderReportsAuthState();
+      return;
+    }
+
+    const threshold = getReportsThreshold();
+    try {
+      const [summary, alerts, topSelling] = await Promise.all([
+        apiFetch(`/reports/inventory-summary?threshold=${encodeURIComponent(threshold)}`),
+        apiFetch(`/products/low-stock?threshold=${encodeURIComponent(threshold)}&limit=100`),
+        apiFetch("/reports/top-selling?limit=10"),
+      ]);
+
+      renderInventorySummary(summary, threshold);
+      renderLowStockTable(alerts);
+      renderTopSellingTable(topSelling);
+      updateAlertsTabBadge(alerts);
+    } catch (err) {
+      if (!silent) {
+        showToast(`Error cargando alertas y reportes: ${err.message}`, "error");
+      }
+    }
+  }
+
+  async function exportInventoryCsv() {
+    if (!isStaffUser()) {
+      showToast("Necesitás iniciar sesión como Admin o Empleado para exportar el CSV.", "error");
+      return;
+    }
+
+    const threshold = getReportsThreshold();
+    try {
+      const response = await fetch(
+        `${API_BASE}/reports/inventory-export?format=csv&threshold=${encodeURIComponent(threshold)}`,
+        {
+          headers: {
+            Authorization: `Bearer ${state.token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        let errorPayload = null;
+        try {
+          errorPayload = await response.json();
+        } catch {
+          errorPayload = null;
+        }
+        throw new Error(formatApiError(errorPayload, response.status));
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "inventario_reporte.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast("Reporte CSV descargado (inventario_reporte.csv).", "success");
+    } catch (err) {
+      showToast(`Error exportando CSV: ${err.message}`, "error");
+    }
+  }
+
+  function setupReportsUI() {
+    document.getElementById("btn-refresh-reports").addEventListener("click", () => {
+      loadReportsData();
+    });
+    document.getElementById("reports-threshold").addEventListener("change", () => {
+      loadReportsData();
+    });
+    document.getElementById("btn-export-csv").addEventListener("click", exportInventoryCsv);
   }
 
   // ---------- Inicialización ----------
@@ -817,10 +1131,15 @@
     setupCatalogForms();
     setupProductsUI();
     setupStockUI();
+    setupReportsUI();
 
     await validateSessionOnLoad();
     await loadCatalogs();
-    await Promise.all([loadProducts(), loadStockData()]);
+    const initialTasks = [loadProducts(), loadStockData()];
+    if (isStaffUser()) {
+      initialTasks.push(loadReportsData({ silent: true }));
+    }
+    await Promise.all(initialTasks);
   }
 
   document.addEventListener("DOMContentLoaded", init);
